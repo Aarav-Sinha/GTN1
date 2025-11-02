@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade OS: Protocol Selector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* --- Root Variables for Cyber Theme (Red/Cyan) --- */
+        :root {
+            --color-bg-dark: #000000;
+            --color-primary: #FF3333;       /* Vibrant Red */
+            --color-secondary: #00bcd4;     /* Vibrant Cyan */
+            --color-text: #e0e6f0;
+            --card-bg: rgba(15, 20, 30, 0.9); /* Darker semi-transparent card background */
+            --border-glow: rgba(255, 51, 51, 0.7); /* Red glow */
+            --header-glow: rgba(0, 188, 212, 0.9); /* Cyan glow */
+        }
+
+        /* Subtle glow pulse animation for the central grid (RETAINED for content dynamism) */
+        @keyframes subtlePulse {
+            0% { box-shadow: 0 0 10px rgba(0, 188, 212, 0.1); }
+            50% { box-shadow: 0 0 20px rgba(255, 51, 51, 0.2), 0 0 5px rgba(0, 188, 212, 0.3); }
+            100% { box-shadow: 0 0 10px rgba(0, 188, 212, 0.1); }
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Montserrat', sans-serif;
+            color: var(--color-text);
+            overflow-x: hidden;
+            
+            /* AESTHETIC GRADIENT BACKGROUND IMPLEMENTED */
+            background: linear-gradient(135deg, 
+                #000000 0%, 
+                #220000 30%, 
+                #11001A 70%, 
+                #000000 100% 
+            );
+            background-attachment: fixed;
+        }
+
+        /* --- Main Title and Header --- */
+        .system-header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 20px;
+        }
+
+        .system-header h1 {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(30px, 6vw, 55px);
+            font-weight: 700;
+            color: var(--color-secondary);
+            text-shadow: 0 0 15px var(--header-glow), 0 0 30px var(--header-glow);
+            letter-spacing: 5px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        
+        .system-header p {
+            font-size: clamp(14px, 2vw, 18px);
+            color: var(--color-primary); /* Red accent */
+            margin-top: 10px;
+            letter-spacing: 2px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        
+        /* --- Styling for the new greeting element --- */
+        .system-header .welcome-message {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(16px, 3vw, 24px);
+            color: var(--color-primary); 
+            margin-bottom: 5px;
+            letter-spacing: 3px;
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.5);
+            font-weight: 700;
+        }
+
+
+        /* --- Game Grid Layout --- */
+        #game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            padding: 20px 5vw 60px;
+            width: 90%;
+            max-width: 1200px;
+            /* Subtle Pulse Animation for the container */
+            animation: subtlePulse 5s ease-in-out infinite; 
+        }
+
+        /* --- Protocol Card Styling (Aesthetic) --- */
+        .protocol-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 2px solid var(--color-secondary);
+            padding: 30px;
+            text-align: center;
+            text-decoration: none;
+            color: var(--color-text);
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 0 15px rgba(0, 188, 212, 0.3);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+            will-change: transform, box-shadow;
+        }
+
+        /* Hover Effect: Lift, scale, and intensify red glow */
+        .protocol-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 5px 30px var(--border-glow), 0 0 40px var(--color-primary);
+            border-color: var(--color-primary);
+        }
+
+        /* Card Header */
+        .protocol-card h2 {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 24px;
+            color: var(--color-primary);
+            margin-top: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+        .protocol-card:hover h2 {
+            color: var(--color-secondary); /* Cyan on hover */
+        }
+
+        /* Card Icon/Symbol (Large text replacement for Emojis) */
+        .protocol-card .icon {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 40px;
+            margin-bottom: 15px;
+            display: block;
+            line-height: 1;
+            font-weight: 700;
+            text-shadow: 0 0 10px;
+        }
+        
+        /* Card Description */
+        .protocol-card .description {
+            font-size: 14px;
+            font-weight: 300;
+            opacity: 0.8;
+            margin-top: 15px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+            padding-top: 15px;
+        }
+
+        /* Aesthetics: Colored Accent Bar on Top */
+        .protocol-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: var(--color-primary); /* Red Bar */
+            transition: background 0.3s;
+        }
+        .protocol-card:hover::before {
+            background: var(--color-secondary); /* Cyan Bar on Hover */
+        }
+        
+        /* Specific Card Coloring (Contrasting colors for each card) */
+        .card-1 h2, .card-1 .icon { color: #FF6347; text-shadow: 0 0 10px rgba(255, 99, 71, 0.8); } /* Tomato Red for Memory */
+        .card-2 h2, .card-2 .icon { color: #FFD700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.8); } /* Gold for Deduction */
+        .card-3 h2, .card-3 .icon { color: #00FF00; text-shadow: 0 0 10px rgba(0, 255, 0, 0.8); } /* Neon Green for Precision */
+        .card-4 h2, .card-4 .icon { color: #FF00FF; text-shadow: 0 0 10px rgba(255, 0, 255, 0.8); } /* Magenta for Reflex */
+
+        /* --- Footer --- */
+        .system-footer {
+            margin-top: auto;
+            padding: 10px 0;
+            width: 100%;
+            text-align: center;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px;
+            color: rgba(0, 188, 212, 0.5);
+            background: rgba(0, 0, 0, 0.4);
+            border-top: 1px solid rgba(0, 188, 212, 0.2);
+            display: flex; /* Flex for alignment */
+            justify-content: center;
+            align-items: center;
+            gap: 20px; /* Space between elements */
+        }
+        
+        .system-footer a {
+            color: var(--color-primary); /* Red link for logout */
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+        .system-footer a:hover {
+            color: var(--color-secondary); /* Cyan hover */
+        }
+
+        /* Responsive Adjustments for smaller screens */
+        @media (max-width: 768px) {
+            #game-grid {
+                grid-template-columns: 1fr;
+                padding: 20px 5vw;
+            }
+            .protocol-card {
+                padding: 25px;
+            }
+            .system-footer {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="system-header">
+        <p id="user-greeting" class="welcome-message"></p>
+        <h1>ARCADE OS V2.1</h1>
+        <p>SELECT DECRYPTION PROTOCOL</p>
+    </div>
+
+    <div id="game-grid">
+        
+        <a href="ColourSeq.html" class="protocol-card card-1">
+            <span class="icon">MEM</span>
+            <h2>MEMORY SEQUENCE PROTOCOL</h2>
+            <div class="description">
+                **Objective:** Replicate the flashing colour sequence pattern. Tests short-term memory and pattern recognition.
+            </div>
+        </a>
+
+        <a href="GuessNum.html" class="protocol-card card-2">
+            <span class="icon">DED</span>
+            <h2>GUESS MASTER PROTOCOL</h2>
+            <div class="description">
+                **Objective:** Deduce the hidden number (1-100) in the minimum number of attempts using directional hints.
+            </div>
+        </a>
+
+        <a href="Precision.html" class="protocol-card card-3">
+            <span class="icon">PRC</span>
+            <h2>TIME WARP PROTOCOL</h2>
+            <div class="description">
+                **Objective:** Stop the internal timer **exactly** at the given target time. Measures extreme timing accuracy.
+            </div>
+        </a>
+
+        <a href="ReactionTest.html" class="protocol-card card-4">
+            <span class="icon">RFL</span>
+            <h2>INSTANTANEOUS REFLEX PROTOCOL</h2>
+            <div class="description">
+                **Objective:** Initiate the stop signal the *instant* the screen changes to green. Measures pure reaction time.
+            </div>
+        </a>
+        
+    </div>
+    
+    <div class="system-footer">
+        <span>PROTOCOL STATUS: ONLINE | DEVELOPED BY AARAV SINHA</span>
+        <a href="#" id="logout-link">TERMINATE SESSION (LOGOUT)</a>
+    </div>
+
+    <script>
+        const AUTH_PAGE_FILE = 'auth.html';
+        const GREETING_ELEMENT = document.getElementById('user-greeting');
+        const LOGOUT_LINK = document.getElementById('logout-link');
+        
+        // --- Message Pool for Random Glitch ---
+        const GLITCH_MESSAGES = [
+            "// DATA CORRUPTION DETECTED. RECALCULATING... //",
+            "// AURA SIGNAL INTERCEPTED. TRACE FAILED. //",
+            "// ERROR 404: OBJECTIVE NOT FOUND //",
+            "// [SYSTEM MESSAGE] DO NOT TRUST THE CLOCK //",
+            "// MEMORY LEAK: ACCESS GRANTED TO UNKNOWN ENTITY //",
+            "// SCANNING COMPLETE. NO THREATS IDENTIFIED. //"
+        ];
+
+        let originalGreeting = ''; // Variable to store the correct, personalized message
+
+        // --- Function to generate the correct, personalized greeting ---
+        function generateGreeting() {
+            const loggedInUsername = localStorage.getItem('currentUser');
+            if (loggedInUsername) {
+                const formattedUsername = loggedInUsername.charAt(0).toUpperCase() + loggedInUsername.slice(1);
+                // The Mission-Oriented message
+                originalGreeting = `// WELCOME BACK, ${formattedUsername}. SELECT YOUR MISSION //`;
+            } else {
+                originalGreeting = `// WELCOME OPERATOR. AUTH REQUIRED FOR FULL ACCESS //`;
+            }
+            GREETING_ELEMENT.textContent = originalGreeting;
+        }
+
+        // --- 🛑 SECURITY GUARD CLAUSE (Crucial) 🛑 ---
+        if (localStorage.getItem('isAuthenticated') !== 'true') {
+            localStorage.removeItem('isAuthenticated');
+            localStorage.removeItem('currentUser');
+            window.location.href = AUTH_PAGE_FILE;
+        }
+
+        // Initialize the correct greeting when the page loads
+        generateGreeting();
+
+        // --- Logout Handler ---
+        LOGOUT_LINK.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (confirm("Are you sure you want to terminate the session and log out?")) {
+                localStorage.removeItem('isAuthenticated');
+                localStorage.removeItem('currentUser');
+                window.location.href = AUTH_PAGE_FILE;
+            }
+        });
+
+        // --- RANDOM GLITCH/MESSAGE GENERATOR ---
+        function triggerRandomGlitch() {
+            // Only run the glitch logic if the element is currently showing the correct greeting
+            if (GREETING_ELEMENT.textContent !== originalGreeting) {
+                return; 
+            }
+
+            // 20% chance (1 in 5) to show a glitch every time the timer runs (every 7 seconds)
+            const probability = 0.20; 
+
+            if (Math.random() < probability) {
+                // 1. Pick a random message
+                const randomIndex = Math.floor(Math.random() * GLITCH_MESSAGES.length);
+                const randomMessage = GLITCH_MESSAGES[randomIndex];
+
+                // 2. Display the glitch message
+                GREETING_ELEMENT.textContent = randomMessage;
+                
+                // Optional: Temporarily change the color to emphasize the interruption
+                GREETING_ELEMENT.style.color = '#FFFF00'; // Yellow for warning
+                GREETING_ELEMENT.style.textShadow = '0 0 10px #FFFF00';
+
+                // 3. Set a timeout to restore the original greeting after a short pause (e.g., 2 seconds)
+                setTimeout(() => {
+                    GREETING_ELEMENT.textContent = originalGreeting;
+                    
+                    // Restore original styling (by setting them to empty string, they revert to CSS rules)
+                    GREETING_ELEMENT.style.color = ''; 
+                    GREETING_ELEMENT.style.textShadow = ''; 
+                }, 2000); // Glitch lasts for 2 seconds
+            }
+        }
+
+        // Start the interval timer: check for a glitch every 7 seconds
+        setInterval(triggerRandomGlitch, 7000);
+    </script>
+</body>
+</html>

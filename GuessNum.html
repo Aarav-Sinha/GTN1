@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess Master: Aura Console</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Jura:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- CSS Variables & Global Resets (Dark Mode Only) --- */
+        :root {
+            /* DARK MODE DEFAULTS */
+            --color-bg-void: #02001a;       /* Deepest Indigo/Void */
+            --color-bg-main: #02001a;
+            --color-primary-pink: #ff1aff;  /* Vibrant Magenta/Pink */
+            --color-secondary-blue: #00e5ff; /* Bright Cyan/Blue */
+            --color-text-dim: rgba(255, 255, 255, 0.75);
+            --color-text-main: #fff;
+            --color-panel-bg: rgba(255, 255, 255, 0.05); /* Highly translucent */
+            --color-border-subtle: rgba(255, 255, 255, 0.1);
+            --font-display: 'Rajdhani', sans-serif;
+            --font-main: 'Jura', sans-serif;
+            --chat-text-user: #ff1aff;
+            --chat-text-ai: #00e5ff;
+        }
+
+        /* --- KEYFRAMES: Evolving Organic Shape (The Advanced Motion) --- */
+        @keyframes shape-evolve {
+            0% { transform: scale(1) rotate(0deg); opacity: 0.5; }
+            50% { transform: scale(1.1) rotate(5deg); opacity: 0.7; }
+            100% { transform: scale(1) rotate(0deg); opacity: 0.5; }
+        }
+        
+        /* --- KEYFRAMES: Subtle Line Connection Flow --- */
+        @keyframes line-flow {
+            to { background-position: 100% 0; }
+        }
+
+        /* --- BASE STYLING (NO SCROLLING ACHIEVED) --- */
+        html, body {
+            height: 100%;
+            overflow: hidden; /* CRITICAL: Prevents all scrolling */
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-bg-void);
+            font-family: var(--font-main);
+            color: var(--color-text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        /* --- ORGANIC BACKGROUND (Deep, Evolving Shape) --- */
+        .organic-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 150vw;
+            height: 150vh;
+            background: 
+                radial-gradient(circle at 30% 70%, var(--color-secondary-blue) 0%, transparent 40%),
+                radial-gradient(circle at 70% 30%, var(--color-primary-pink) 0%, transparent 40%);
+            opacity: 0.6;
+            filter: blur(80px); /* Soft, ethereal blur */
+            animation: shape-evolve 40s infinite alternate ease-in-out;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* --- MAIN LAYOUT (Fluid Grid Structure) --- */
+        .resonance-array {
+            position: relative;
+            width: 90vw;
+            max-width: 900px;
+            height: 90vh;
+            max-height: 800px;
+            
+            display: grid;
+            grid-template-areas: 
+                "header header header"
+                "input display history";
+            grid-template-columns: 1fr 1.6fr 1fr;
+            grid-template-rows: 50px 1fr;
+            gap: 25px;
+            padding: 20px;
+        }
+
+        /* --- UI COMPONENT FRAME (Translucent & Glowing) --- */
+        .ui-frame {
+            background-color: var(--color-panel-bg);
+            border-radius: 12px;
+            backdrop-filter: blur(10px) brightness(1.2);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            position: relative;
+            border: 1px solid var(--color-border-subtle);
+            transition: all 0.3s;
+            z-index: 1; /* Keep frames above connectors */
+        }
+        .ui-frame:hover {
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.2);
+        }
+
+        /* --- ANIMATED LINE CONNECTORS (Advanced Element) --- */
+        .connector-line {
+            position: absolute;
+            height: 2px;
+            /* Gradient for the flow animation */
+            background: repeating-linear-gradient(
+                90deg, 
+                var(--color-secondary-blue), 
+                var(--color-primary-pink) 10px, 
+                transparent 10px, 
+                transparent 20px
+            );
+            background-size: 40px 100%;
+            animation: line-flow 1s linear infinite;
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: 0;
+        }
+        /* Line connecting the input/history sections to the main display */
+        #conn-middle { 
+            top: calc(50% + 40px); /* Center line vertically */
+            left: calc(33.33% + 25px); /* Start after input panel */
+            width: calc(33.33% - 20px); /* Span across gap to history panel */
+            transform: translateY(-50%);
+        }
+        
+        /* --- 1. HEADER (Top Bar) --- */
+        .header-bar {
+            grid-area: header;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.5em;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+            padding: 0 10px;
+        }
+        .header-bar .title-text { 
+            color: var(--color-text-main); 
+            font-size: 1.1em;
+        }
+        .header-bar i { 
+            margin-left: 15px; 
+            cursor: pointer; 
+            color: var(--color-secondary-blue); 
+            transition: color 0.2s; 
+        }
+        .header-bar i:hover { color: var(--color-primary-pink); }
+        /* Style for the new chat icon */
+        #chat-icon {
+            color: var(--color-primary-pink); /* Distinct color for chat */
+        }
+        
+        /* --- 2. INPUT PANEL (Left) --- */
+        .input-control {
+            grid-area: input;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .input-control label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            color: var(--color-text-dim);
+            font-size: 0.9em;
+        }
+
+        /* --- 3. DISPLAY CORE (Center) --- */
+        .display-core {
+            grid-area: display;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 2px solid var(--color-secondary-blue);
+            animation: core-pulse 4s infinite alternate;
+            padding: 0; 
+        }
+        @keyframes core-pulse {
+            0% { box-shadow: 0 0 15px var(--color-secondary-blue); border-color: var(--color-secondary-blue); }
+            100% { box-shadow: 0 0 25px var(--color-primary-pink); border-color: var(--color-primary-pink); }
+        }
+
+        /* --- GUESS METER BAR STYLES --- */
+        .guess-meter-bar {
+            height: 10px;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            overflow: hidden;
+        }
+        .guess-meter-fill {
+            height: 100%;
+            width: 100%; 
+            background: linear-gradient(90deg, var(--color-secondary-blue), var(--color-primary-pink));
+            transition: width 0.3s ease-out;
+            box-shadow: 0 0 5px var(--color-primary-pink);
+        }
+
+        /* --- CONTENT WRAPPER INSIDE DISPLAY CORE --- */
+        .core-content {
+            flex-grow: 1; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px; 
+        }
+
+        .display-core h1 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 3em;
+            color: var(--color-text-main);
+            text-shadow: 0 0 15px var(--color-primary-pink);
+            margin-bottom: 5px;
+        }
+        .high-score-display {
+            font-family: var(--font-main);
+            font-size: 1em;
+            color: var(--color-secondary-blue);
+            margin-bottom: 20px;
+        }
+        
+        /* --- DYNAMIC GAME STATUS SECTION --- */
+        #status-area {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 4em; 
+            color: var(--color-text-main);
+            text-shadow: 0 0 15px var(--color-secondary-blue);
+            line-height: 1.1;
+        }
+        #current-guess-count {
+            display: block;
+            font-size: 1em;
+            color: var(--color-primary-pink);
+            text-shadow: 0 0 15px var(--color-primary-pink);
+            margin-bottom: 10px;
+        }
+        
+        #hint-message {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-top: 25px;
+            color: var(--color-primary-pink);
+            text-shadow: 0 0 10px var(--color-primary-pink);
+            max-width: 90%;
+        }
+
+        /* --- 4. HISTORY LOG (Right) --- */
+        .history-log {
+            grid-area: history;
+            display: flex;
+            flex-direction: column;
+        }
+        .history-log h3 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.2em;
+            text-align: center;
+            color: var(--color-secondary-blue);
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border-subtle);
+        }
+        #history-list {
+            list-style: none;
+            padding: 0 5px;
+            margin: 0;
+            flex-grow: 1;
+            overflow-y: auto; 
+            font-size: 0.85em;
+            color: var(--color-text-dim);
+        }
+        #history-list li {
+            padding: 5px 0;
+            border-bottom: 1px dotted rgba(255, 255, 255, 0.1);
+        }
+        #history-list::-webkit-scrollbar { width: 4px; }
+        #history-list::-webkit-scrollbar-thumb { background: var(--color-primary-pink); border-radius: 2px; }
+        #history-list::-webkit-scrollbar-track { background: var(--color-bg-void); }
+
+        /* --- INPUT & BUTTONS (Minimalist Glow) --- */
+        input:not([type="checkbox"], [type="text"]) { /* Exclude chat input from this rule */
+            padding: 10px 15px;
+            border: 1px solid var(--color-secondary-blue);
+            background-color: rgba(0, 0, 0, 0.3);
+            color: var(--color-text-main);
+            width: 100%;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+            font-size: 1.1em;
+            border-radius: 6px;
+            box-shadow: 0 0 5px rgba(0, 229, 255, 0.5);
+            margin-bottom: 10px;
+        }
+        input[type="text"] { /* Style for chat input field */
+            padding: 8px 10px;
+            border: 1px solid var(--color-primary-pink);
+            background-color: rgba(0, 0, 0, 0.4);
+            color: var(--color-text-main);
+            width: 100%;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+            font-size: 0.9em;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--color-primary-pink);
+            box-shadow: 0 0 12px var(--color-primary-pink);
+        }
+
+        .action-button {
+            padding: 12px;
+            cursor: pointer;
+            background: linear-gradient(90deg, var(--color-primary-pink), var(--color-secondary-blue));
+            color: var(--color-bg-void);
+            border: none;
+            font-weight: 700;
+            font-family: var(--font-display);
+            margin-top: 20px;
+            text-transform: uppercase;
+            border-radius: 6px;
+            box-shadow: 0 5px 15px rgba(255, 26, 255, 0.4);
+            transition: all 0.3s;
+        }
+        .action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 229, 255, 0.6);
+        }
+        
+        /* Separate chat send button style */
+        #send-chat-btn {
+            background: var(--color-secondary-blue);
+            color: var(--color-bg-void);
+            padding: 8px 12px;
+            margin-top: 0;
+        }
+
+        /* --- UTILITY & STATUS HIGHLIGHTS --- */
+        .hidden { display: none !important; }
+        .text-success { color: var(--color-secondary-blue); text-shadow: 0 0 8px var(--color-secondary-blue); }
+        .text-warning { color: yellow; text-shadow: 0 0 5px yellow; }
+        .text-error { color: #ff3333; text-shadow: 0 0 10px #ff3333; }
+        
+        .reset-button-style {
+            background: linear-gradient(90deg, #cc0000, #ff3333);
+            box-shadow: 0 5px 15px rgba(204, 0, 0, 0.5);
+        }
+        .reset-button-style:hover {
+            box-shadow: 0 8px 20px rgba(204, 0, 0, 0.8);
+        }
+
+        /* --- Popups (Slightly detached from the main flow) --- */
+        .info-panel {
+            position: absolute;
+            top: 100px;
+            /* Positions the popups relative to the right edge */
+            right: 20px; 
+            width: 300px;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease-out;
+        }
+        .info-panel.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        /* Specific positioning for Protocol and Chat popups */
+        #protocol-popup { right: 100px; }
+        #chat-panel { right: 180px; } /* Positioned left of protocol/settings */
+        
+        .info-panel h4 {
+            color: var(--color-primary-pink);
+            margin: 0 0 10px;
+            font-family: var(--font-display);
+            font-size: 1.1em;
+            text-shadow: 0 0 5px var(--color-primary-pink);
+        }
+        .info-panel ul {
+            padding-left: 20px;
+            font-size: 0.9em;
+            color: var(--color-text-dim);
+        }
+        .info-panel label {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        /* --- CHAT LOG STYLES --- */
+        #chat-log-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+            height: 150px; /* Fixed height for scrollable log */
+            overflow-y: auto;
+            border: 1px solid var(--color-border-subtle);
+            padding: 5px;
+            border-radius: 4px;
+            background-color: rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column-reverse; /* New messages at top */
+        }
+        #chat-log-list::-webkit-scrollbar { width: 4px; }
+        #chat-log-list::-webkit-scrollbar-thumb { background: var(--color-secondary-blue); border-radius: 2px; }
+        
+        #chat-log-list li {
+            font-family: monospace;
+            font-size: 0.8em;
+            padding: 3px 0;
+            border-top: 1px dotted rgba(255, 255, 255, 0.05);
+            word-wrap: break-word;
+        }
+        .user-message { color: var(--chat-text-user); }
+        .ai-message { color: var(--chat-text-ai); }
+
+    </style>
+</head>
+<body>
+
+    <div class="organic-bg"></div>
+
+    <div class="connector-line" id="conn-middle"></div>
+
+    <div class="resonance-array">
+
+        <div class="header-bar">
+            <span class="title-text">GUESS MASTER: AURA CONSOLE</span>
+            <div>
+                <i class="fas fa-comment-alt" id="chat-icon" title="Chat Console"></i>
+                <i class="fas fa-book" id="protocol-icon" title="Game Rules"></i>
+                <i class="fas fa-cog" id="settings-icon" title="Settings"></i>
+            </div>
+        </div>
+
+        <div class="ui-frame input-control">
+            <div id="start-screen">
+                <label for="num-guesses">SET GUESS LIMIT (1-50):</label>
+                <input type="number" id="num-guesses" value="10" min="1" max="50" step="1">
+
+                <label style="display: block; margin: 15px 0 25px;">
+                    <input type="checkbox" id="inverse-protocol"> ENABLE MIRROR MODE (Hard)
+                </label>
+                
+                <button id="start-game-btn" class="action-button">START GAME</button>
+            </div>
+            
+            <div id="game-active-screen" class="hidden">
+                <label for="user-guess">YOUR GUESS (1-100):</label>
+                <input type="number" id="user-guess" min="1" max="100" step="1" placeholder="ENTER NUMBER">
+                
+                <p style="text-align: center; margin-top: 10px; color: var(--color-text-dim);">
+                    GUESSES LEFT: <span id="display-guesses-text" class="text-success">10</span>
+                </p>
+                <button id="submit-guess-btn" class="action-button">SUBMIT GUESS</button>
+                
+                <button id="reset-game-btn" class="action-button reset-button-style hidden">END GAME</button>
+            </div>
+        </div>
+
+        <div class="ui-frame display-core">
+            
+            <div class="guess-meter-bar hidden" id="guess-meter-wrapper">
+                <div class="guess-meter-fill" id="guess-meter-fill"></div>
+            </div>
+
+            <div class="core-content">
+                <h1 id="main-title">GUESS MASTER</h1>
+                
+                <div id="high-score-wrapper" class="high-score-display">
+                    BEST SCORE: <span id="high-score">N/A</span> ATTEMPTS
+                </div>
+                
+                <div id="status-area">
+                    <span id="current-guess-count" class="hidden"></span>
+                </div>
+                
+                <div id="hint-message">Ready to Begin...</div>
+            </div>
+            
+        </div>
+
+        <div class="ui-frame history-log">
+            <h3>GUESS HISTORY</h3>
+            <ul id="history-list">
+                </ul>
+        </div>
+
+        
+        <div id="protocol-popup" class="info-panel ui-frame">
+            <h4><i class="fas fa-book"></i> GAME RULES</h4>
+            <ul>
+                <li>The **Target Number** is set once when the game starts (1-100).</li>
+                <li>**CLOSE:** Your guess is within 7 of the target.</li>
+                <li>**FAR:** Your guess is outside 7 of the target.</li>
+                <li>**MIRROR MODE** flips the Low/High hints.</li>
+            </ul>
+        </div>
+        
+        <div id="settings-popup" class="info-panel ui-frame">
+            <h4><i class="fas fa-cog"></i> SETTINGS</h4>
+            <label>
+                <input type="checkbox" id="sound-mode" checked> SOUND EFFECTS
+            </label>
+        </div>
+        
+        <div id="chat-panel" class="info-panel ui-frame">
+            <h4><i class="fas fa-comment-alt"></i> COMMUNICATION LOG</h4>
+            <ul id="chat-log-list">
+                <li class="ai-message">[GM-AI] System online. Awaiting commands.</li>
+            </ul>
+            
+            <input type="text" id="chat-message" maxlength="100" placeholder="Type a message (Enter)">
+            <button id="send-chat-btn" class="action-button">SEND CHAT</button>
+        </div>
+
+
+    </div> 
+
+    
+    <script>
+        // --- JAVASCRIPT LOGIC ---
+        
+        // --- GAME VARIABLES & DOM ELEMENTS ---
+        let targetNumber;
+        let guessesLeft;
+        let maxGuesses;
+        let isInverseMode = false;
+        let isGameActive = false;
+        let currentHighScore = localStorage.getItem('guessMasterHighScore') || 'N/A';
+        
+        const startScreen = document.getElementById('start-screen');
+        const gameActiveScreen = document.getElementById('game-active-screen');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const numGuessesInput = document.getElementById('num-guesses');
+        const inverseProtocolCheckbox = document.getElementById('inverse-protocol');
+        
+        const displayGuessesText = document.getElementById('display-guesses-text');
+        const highScoreSpan = document.getElementById('high-score');
+        const userGuessInput = document.getElementById('user-guess');
+        const submitGuessBtn = document.getElementById('submit-guess-btn');
+        const hintMessage = document.getElementById('hint-message');
+        const historyList = document.getElementById('history-list');
+        const resetGameBtn = document.getElementById('reset-game-btn');
+        
+        const settingsPopup = document.getElementById('settings-popup');
+        const protocolPopup = document.getElementById('protocol-popup'); 
+        const chatPanel = document.getElementById('chat-panel'); // NEW
+        
+        const settingsIcon = document.getElementById('settings-icon');
+        const protocolIcon = document.getElementById('protocol-icon');   
+        const chatIcon = document.getElementById('chat-icon'); // NEW
+        const soundModeCheckbox = document.getElementById('sound-mode');
+        const highScoreWrapper = document.getElementById('high-score-wrapper');
+        
+        const mainTitle = document.getElementById('main-title');
+        const currentGuessCountSpan = document.getElementById('current-guess-count');
+        const guessMeterWrapper = document.getElementById('guess-meter-wrapper');
+        const guessMeterFill = document.getElementById('guess-meter-fill');
+        
+        // CHAT ELEMENTS
+        const chatMessageInput = document.getElementById('chat-message');
+        const sendChatBtn = document.getElementById('send-chat-btn');
+        const chatLogList = document.getElementById('chat-log-list');
+        
+        const allPopups = [settingsPopup, protocolPopup, chatPanel];
+        const canvasConfetti = window.confetti;
+
+        // --- Chat Logging Function ---
+        function chatLog(message, isUser = false) {
+            const item = document.createElement('li');
+            item.textContent = isUser ? `[USER] ${message}` : `[GM-AI] ${message}`;
+            item.className = isUser ? 'user-message' : 'ai-message';
+
+            chatLogList.prepend(item);
+            
+            // Limit log size
+            while (chatLogList.children.length > 50) {
+                chatLogList.removeChild(chatLogList.lastChild);
+            }
+        }
+        
+        // --- User Chat Functionality ---
+        function sendUserChat() {
+            const message = chatMessageInput.value.trim();
+            if (message === "") return;
+
+            chatLog(message, true); // Log user message
+            
+            // Simple AI Auto-Response Logic
+            const lowerMsg = message.toLowerCase();
+            if (lowerMsg.includes("target") || lowerMsg.includes("number")) {
+                chatLog("Protocol dictates the target must remain confidential. Please rely on the data.");
+            } else if (lowerMsg.includes("hello") || lowerMsg.includes("hi")) {
+                chatLog("Greetings. I am ready to process your inputs.");
+            } else if (lowerMsg.includes("guess") && isGameActive) {
+                chatLog(`Your current guess limit is ${maxGuesses}. You have ${guessesLeft} attempts remaining.`);
+            } else {
+                chatLog("Input received. No additional protocol response is required.");
+            }
+            
+            chatMessageInput.value = '';
+            chatMessageInput.focus();
+        }
+
+
+        // --- Sound Generation (Web Audio API - Tonal Sweeps) ---
+        function playSound(type) {
+            if (!soundModeCheckbox.checked) return;
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gainNode = context.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(context.destination);
+            gainNode.gain.setValueAtTime(0.001, context.currentTime);
+
+            switch(type) {
+                case 'guess':
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(300, context.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(350, context.currentTime + 0.1);
+                    gainNode.gain.exponentialRampToValueAtTime(0.15, context.currentTime + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.2);
+                    oscillator.start();
+                    oscillator.stop(context.currentTime + 0.2);
+                    break;
+                case 'win':
+                    oscillator.type = 'sine';
+                    gainNode.gain.exponentialRampToValueAtTime(0.4, context.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(1046.5, context.currentTime); 
+                    oscillator.frequency.linearRampToValueAtTime(1567.98, context.currentTime + 0.5); 
+                    gainNode.gain.linearRampToValueAtTime(0.001, context.currentTime + 0.8);
+                    oscillator.start();
+                    oscillator.stop(context.currentTime + 0.8);
+                    break;
+                case 'lose':
+                    oscillator.type = 'triangle';
+                    oscillator.frequency.setValueAtTime(180, context.currentTime); 
+                    oscillator.frequency.linearRampToValueAtTime(90, context.currentTime + 0.6); 
+                    gainNode.gain.exponentialRampToValueAtTime(0.3, context.currentTime + 0.1);
+                    gainNode.gain.linearRampToValueAtTime(0.001, context.currentTime + 0.7);
+                    oscillator.start();
+                    oscillator.stop(context.currentTime + 0.7);
+                    break;
+            }
+        }
+
+        // --- Initialization & Target ---
+        highScoreSpan.textContent = currentHighScore;
+        
+        function selectNewTarget() {
+            // Target is a number between 1 and 100
+            targetNumber = Math.floor(Math.random() * 100) + 1;
+            chatLog(`New Target Set: ${targetNumber} (DEBUG/AI Confirmation)`);
+        }
+
+        // --- POPUP LOGIC ---
+        function closeAllPopups() {
+            allPopups.forEach(popup => popup.classList.remove('active'));
+        }
+        
+        function togglePopup(popupElement) {
+            const isVisible = popupElement.classList.contains('active');
+            closeAllPopups();
+            if (!isVisible) {
+                popupElement.classList.add('active'); 
+            }
+        }
+
+        protocolIcon.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            togglePopup(protocolPopup);
+        });
+        settingsIcon.addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePopup(settingsPopup);
+        });
+        chatIcon.addEventListener('click', (e) => { // NEW CHAT ICON LISTENER
+            e.stopPropagation();
+            togglePopup(chatPanel);
+            if (chatPanel.classList.contains('active')) {
+                chatMessageInput.focus();
+            }
+        });
+        document.body.addEventListener('click', (e) => {
+            // Close popups if click is outside any popup and not on a header icon
+            if (!e.target.closest('.info-panel') && !e.target.closest('.header-bar i')) {
+                closeAllPopups();
+            }
+        });
+        
+        // Chat Input Event Listeners
+        sendChatBtn.addEventListener('click', sendUserChat);
+        chatMessageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendUserChat();
+            }
+        });
+
+        // --- Game Flow ---
+        startGameBtn.addEventListener('click', () => {
+            maxGuesses = Math.floor(parseInt(numGuessesInput.value)); 
+            if (isNaN(maxGuesses) || maxGuesses < 1) {
+                alert("Please set a Guess Limit of 1 or more.");
+                return;
+            }
+            guessesLeft = maxGuesses;
+            isInverseMode = inverseProtocolCheckbox.checked;
+            isGameActive = true;
+
+            startScreen.classList.add('hidden');
+            gameActiveScreen.classList.remove('hidden');
+            
+            mainTitle.textContent = 'GAME ACTIVE';
+            highScoreWrapper.classList.add('hidden'); 
+            guessMeterWrapper.classList.remove('hidden'); 
+            currentGuessCountSpan.classList.add('hidden'); 
+            
+            updateGuessMeter(guessesLeft); 
+            
+            displayGuessesText.textContent = maxGuesses;
+            historyList.innerHTML = '';
+            hintMessage.textContent = 'Make your first guess...';
+            hintMessage.className = 'text-warning';
+            
+            selectNewTarget(); // Set the ONE, fixed target
+            
+            chatLog(`Game started. Guess limit set to ${maxGuesses}.`);
+        });
+        
+        function updateGuessMeter(currentGuesses) {
+            const percentLeft = (currentGuesses / maxGuesses) * 100;
+            guessMeterFill.style.width = `${percentLeft}%`;
+        }
+
+        // --- processGuess FUNCTION ---
+        function processGuess(guess) {
+            const diff = targetNumber - guess;
+            const absDiff = Math.abs(diff);
+            let hint = '';
+            let hintClass = '';
+            const integerGuess = Math.floor(guess); 
+
+            if (integerGuess === targetNumber) {
+                hint = 'PERFECT MATCH. YOU WIN!';
+                hintClass = 'text-success';
+                endGame(true);
+            } else {
+                const isTargetHigher = diff > 0;
+
+                if (absDiff <= 7) { 
+                    if (isTargetHigher) {
+                        hint = isInverseMode ? 'Close, but the target is LOWER.' : 'Close, but the target is HIGHER.';
+                    } else {
+                        hint = isInverseMode ? 'Close, but the target is HIGHER.' : 'Close, but the target is LOWER.';
+                    }
+                    hintClass = 'text-warning';
+
+                } else {
+                    if (isTargetHigher) {
+                        hint = isInverseMode ? 'Far off! The target is MUCH LOWER.' : 'Far off! The target is MUCH HIGHER.';
+                    } else {
+                        hint = isInverseMode ? 'Far off! The target is MUCH HIGHER.' : 'Far off! The target is MUCH LOWER.';
+                    }
+                    hintClass = 'text-error';
+                }
+            }
+            
+            hintMessage.textContent = hint;
+            hintMessage.className = hintClass;
+
+            const historyText = `[G ${maxGuesses - guessesLeft + 1}]: ${integerGuess} >> ${hint.split(',')[0].trim()}`;
+            
+            const historyItem = document.createElement('li');
+            historyItem.textContent = historyText;
+            historyList.prepend(historyItem);
+            
+            historyList.scrollTop = 0; 
+        }
+
+        submitGuessBtn.addEventListener('click', () => {
+            if (!isGameActive || guessesLeft <= 0) return;
+
+            const userGuess = Math.floor(parseInt(userGuessInput.value));
+            
+            if (isNaN(userGuess) || userGuess < 1 || userGuess > 100) {
+                alert("Your guess must be a number between 1 and 100.");
+                return;
+            }
+            
+            playSound('guess'); 
+            
+            const currentGuessNum = maxGuesses - guessesLeft + 1;
+            
+            // Update center display
+            mainTitle.textContent = `GUESS #${currentGuessNum}`;
+            currentGuessCountSpan.classList.remove('hidden');
+            currentGuessCountSpan.textContent = userGuess;
+            
+            processGuess(userGuess);
+            
+            userGuessInput.value = '';
+            guessesLeft--;
+            
+            displayGuessesText.textContent = guessesLeft;
+            updateGuessMeter(guessesLeft); 
+
+            if (guessesLeft === 0 && !hintMessage.textContent.includes('WIN')) {
+                endGame(false);
+            }
+        });
+        
+        // Allow user to submit guess with Enter key from the guess input
+        userGuessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitGuessBtn.click();
+            }
+        });
+
+        // --- 'Chromatic Burst' Confetti Logic ---
+        function launchConfetti() {
+            if (!canvasConfetti) return; 
+
+            // Confetti with primary and secondary glow colors
+            canvasConfetti({
+                particleCount: 200,
+                spread: 120,
+                startVelocity: 60,
+                origin: { y: 0.5, x: 0.5 },
+                colors: ['#ff1aff', '#00e5ff', '#fff']
+            });
+        }
+
+        function endGame(isWin) {
+            isGameActive = false;
+            submitGuessBtn.disabled = true;
+            resetGameBtn.classList.remove('hidden');
+
+            if (isWin) {
+                playSound('win');
+                const attemptsTaken = maxGuesses - guessesLeft + 1; 
+                chatLog(`VICTORY achieved in ${attemptsTaken} attempts.`);
+                if (currentHighScore === 'N/A' || attemptsTaken < parseInt(currentHighScore)) {
+                    launchConfetti();
+                    alert(`NEW BEST SCORE! You found the number in ${attemptsTaken} guesses!`); 
+                    currentHighScore = attemptsTaken;
+                    localStorage.setItem('guessMasterHighScore', attemptsTaken);
+                    highScoreSpan.textContent = currentHighScore;
+                }
+                mainTitle.textContent = 'VICTORY';
+            } else {
+                playSound('lose');
+                chatLog(`DEFEAT. Target was ${targetNumber}.`);
+                hintMessage.textContent = `GAME OVER. The target was ${targetNumber}.`;
+                hintMessage.className = 'text-error';
+                mainTitle.textContent = 'DEFEAT';
+            }
+            // Clear the guess display
+            currentGuessCountSpan.classList.add('hidden');
+        }
+        
+        resetGameBtn.addEventListener('click', () => {
+            gameActiveScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            submitGuessBtn.disabled = false;
+            resetGameBtn.classList.add('hidden');
+            numGuessesInput.disabled = false;
+            
+            // Reset center display elements
+            mainTitle.textContent = 'GUESS MASTER';
+            highScoreWrapper.classList.remove('hidden'); 
+            guessMeterWrapper.classList.add('hidden');
+            currentGuessCountSpan.classList.add('hidden');
+            
+            hintMessage.textContent = 'Ready to Begin...';
+            userGuessInput.value = '';
+            hintMessage.className = 'text-warning';
+            
+            chatLog("Console Reset. Ready for new game sequence.");
+        });
+        
+    </script>
+</body>
+</html>
